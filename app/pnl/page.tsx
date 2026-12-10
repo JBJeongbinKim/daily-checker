@@ -56,7 +56,7 @@ export default function PnlPage() {
   }, [report, busy, connection, error, load]);
 
   return <><main className={styles.page} lang="ko">
-    <h1>옵션 PNL</h1>
+    <h1>옵션 P&amp;L</h1>
     {!report && <form className={styles.controls} onSubmit={e => { e.preventDefault(); setConnection(input.trim()); void load(input.trim(), "view"); }}>
       <label>Google Sheets 연결 코드<input type="password" value={input} onChange={e => setInput(e.target.value)} required autoComplete="off" /></label>
       <button disabled={busy}>장부 열기</button>

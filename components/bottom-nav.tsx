@@ -6,7 +6,7 @@ import styles from "./bottom-nav.module.css";
 
 const items = [
   { href: "/jackpot", label: "Jackpot" },
-  { href: "/pnl", label: "PNL" }
+  { href: "/pnl", label: "P&L" }
 ] as const;
 
 export function BottomNav() {
