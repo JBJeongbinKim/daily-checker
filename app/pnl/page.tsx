@@ -6,7 +6,7 @@ import { BottomNav } from "@/components/bottom-nav";
 import styles from "./pnl.module.css";
 
 type Report = {
-  start: string; end: string; earliest: string; asOf: string; total: number; invested: number; recovered: number; roi: number | null; pending: boolean;
+  start: string; end: string; earliest: string; asOf: string; total: number; invested: number; recovered: number; roi: number | null; pending: boolean; running: boolean;
   job: string; days: { date: string; points: number }[]; failure?: string;
 };
 const signed = (v: number) => (v > 0 ? "+" : "") + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -27,15 +27,15 @@ export default function PnlPage() {
     const sequence = ++serial.current;
     setBusy(true); setError("");
     try {
-      if (action === "refresh") deadline.current = Date.now() + 25000;
+      if (action === "refresh") deadline.current = Date.now();
       const res = await fetch("/api/pnl", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key: pair, action, start, end, job }) });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "조회에 실패했어요.");
       if (sequence !== serial.current) return;
-      if (action === "status" && data.pending && Date.now() >= deadline.current) {
+      if (action === "status" && data.pending && Date.now() - deadline.current >= (data.running ? 150000 : 15000)) {
         data.pending = false;
-        data.failure = "맥에서 응답이 없어 마지막 저장값을 표시합니다.";
+        data.failure = data.running ? "갱신 완료를 확인하지 못했어요. 마지막 저장값을 표시합니다." : "맥에서 응답이 없어 마지막 저장값을 표시합니다.";
       }
       setReport(data);
       if (action === "start") {
@@ -80,7 +80,7 @@ export default function PnlPage() {
       </dl>
       <p>마지막 맥 확인 <time>{report.asOf || "기록 없음"}</time></p>
       <button disabled={busy || report.pending} onClick={() => void load(connection,"refresh",report.start,report.end)}>다시 계산</button>
-      <p aria-live="polite">{report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || ""}</p>
+      <p aria-live="polite">{report.running && report.pending ? "맥에서 Codex가 체결 메시지를 확인하고 있어요." : report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || (report.job ? "P&L 갱신을 완료했어요." : "")}</p>
       <form className={styles.controls} onSubmit={e => { e.preventDefault(); void load(connection,"start",date,endDate); }}>
         <label>기본 시작일<input type="date" min={report.earliest} value={date} required onChange={e => setDate(e.target.value)} /></label>
         <label>종료일<input type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>

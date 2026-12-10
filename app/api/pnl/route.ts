@@ -66,8 +66,10 @@ export async function POST(request: Request) {
     const snapshot = await read("pnl:ledger");
     if (!snapshot) return reply({ error: "저장된 체결 기록이 없어요." }, 503);
     return reply({ ...report(JSON.parse(snapshot), start, end), job: id,
-      pending: action === "refresh" || (action === "status" && !status),
+      running: status === "running",
+      pending: action === "refresh" || (action === "status" && (!status || status === "running")),
       failure: status === "messages-unavailable" ? "맥 동기화 작업의 메시지 읽기 권한을 확인해 주세요. 마지막 저장값을 표시합니다." :
+        status === "expired" ? "맥이 잠들었거나 요청 시간이 지났어요. 다시 계산을 눌러 주세요." :
         status === "failed" ? "맥이 체결 기록을 갱신하지 못했어요. 마지막 저장값을 표시합니다." : "" });
   } catch {
     return reply({ error: "저장된 장부에 연결하지 못했어요." }, 502);
