@@ -68,8 +68,7 @@ export default function PnlPage() {
     return () => clearTimeout(timer);
   }, [report, busy, error, load]);
 
-  return <><main className={styles.page} lang="ko">
-    <h1>옵션 P&amp;L</h1>
+  return <><main className={styles.page} lang="ko" aria-label="옵션 P&L">
     {!report && !needsKey && !error && <p aria-live="polite">장부를 여는 중이에요.</p>}
     {needsKey && <form className={styles.controls} onSubmit={e => { e.preventDefault(); void load(input.trim(), "view"); }}>
       <label>P&L 연결 키<input type="password" value={input} onChange={e => setInput(e.target.value)} required autoComplete="off" /></label>
@@ -77,28 +76,35 @@ export default function PnlPage() {
     </form>}
     {error && <p role="alert">{error}</p>}
     {report && <>
-      <p className={styles.muted}>수수료 전 실현손익 (뉴욕 시간)</p>
-      <h2>기간 실현손익</h2>
-      <strong className={styles.total} style={{color:report.total < 0 ? "#a7242a" : report.total > 0 ? "#146943" : undefined}}>{signed(report.total)} P</strong>
+      <header className={styles.summary}>
+        <div className={styles.realized}>
+          <span>Realized</span>
+          <strong style={{color: report.total < 0 ? "#a7242a" : report.total > 0 ? "#146943" : undefined}}>
+            {report.total.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})} P
+          </strong>
+        </div>
+        <span className={styles.updated}>Updated at <time title={report.asOf + " ET"}>
+          {report.asOf ? report.asOf.slice(5, 16).replace("-", "/") + " ET" : "기록 없음"}
+        </time></span>
+      </header>
       <dl className={styles.metrics}>
         <div><dt>총 투자</dt><dd>{report.invested.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})} P</dd></div>
         <div><dt>총 회수</dt><dd>{report.recovered.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})} P</dd></div>
         <div><dt>수익률</dt><dd style={{color:report.roi === null || report.roi === 0 ? undefined : report.roi < 0 ? "#a7242a" : "#146943"}}>{report.roi === null ? "계산 전" : new Intl.NumberFormat("en-US",{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:"exceptZero"}).format(report.roi)}</dd></div>
       </dl>
-      <p>마지막 맥 확인 <time>{report.asOf || "기록 없음"}</time></p>
-      <button disabled={busy || report.pending} onClick={() => void load("","refresh",report.start,report.end)}>다시 계산</button>
-      <p aria-live="polite">{report.running && report.pending ? "맥에서 Codex가 체결 메시지를 확인하고 있어요." : report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || (report.job ? "P&L 갱신을 완료했어요." : "")}</p>
-      <form className={styles.controls} onSubmit={e => { e.preventDefault(); void load("","start",date,endDate); }}>
-        <label>기본 시작일<input type="date" min={report.earliest} value={date} required onChange={e => setDate(e.target.value)} /></label>
-        <label>종료일<input type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>
-        <button disabled={busy || report.pending || (date === report.start && endDate === report.end)}>기간 저장</button>
-      </form>
       <h2>일별 실현손익 <small>(P)</small></h2>
-      {report.days.length ? <div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={report.days} margin={{left:0,right:10,top:12,bottom:6}}>
-        <CartesianGrid vertical={false} stroke="#e8e8e8"/><XAxis dataKey="date" tickFormatter={v=>String(v).slice(5)} minTickGap={20}/>
-        <YAxis width={48}/><Tooltip formatter={v => signed(Number(v)) + " P"}/><ReferenceLine y={0} stroke="#555"/>
+      {report.days.length ? <div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={report.days} margin={{left:0,right:8,top:8,bottom:0}}>
+        <CartesianGrid vertical={false} stroke="#e8e8e8"/><XAxis tick={{fontSize: 11}} dataKey="date" tickFormatter={v=>String(v).slice(5)} minTickGap={20}/>
+        <YAxis width={38} tick={{fontSize: 11}}/><Tooltip formatter={v => signed(Number(v)) + " P"}/><ReferenceLine y={0} stroke="#555"/>
         <Bar dataKey="points" name="실현손익">{report.days.map(d => <Cell key={d.date} fill={d.points < 0 ? "#b44539" : "#13766a"}/>)}</Bar>
       </BarChart></ResponsiveContainer></div> : <p>이 기간에 저장된 일별 손익이 없어요.</p>}
+      <p className={styles.status} aria-live="polite">{report.running && report.pending ? "맥에서 Codex가 체결 메시지를 확인하고 있어요." : report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || (report.job ? "P&L 갱신을 완료했어요." : "")}</p>
+      <form className={styles.dates} onSubmit={e => { e.preventDefault(); void load("","start",date,endDate); }}>
+        <label>기본 시작일<input type="date" min={report.earliest} value={date} required onChange={e => setDate(e.target.value)} /></label>
+        <label>종료일<input type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>
+        <button disabled={busy || report.pending || (date === report.start && endDate === report.end)} aria-label="기간 저장">저장</button>
+      </form>
+      <button className={styles.refresh} disabled={busy || report.pending} onClick={() => void load("","refresh",report.start,report.end)}>다시 계산</button>
     </>}
   </main><BottomNav/></>;
 }
