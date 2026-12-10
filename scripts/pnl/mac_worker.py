@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 import uuid
+import traceback
 import urllib.request
 
 NY = ZoneInfo("America/New_York")
@@ -142,10 +143,15 @@ def listen(config):
             try:
                 sync(config)
                 result = "done"
-            except sqlite3.OperationalError as error:
-                result = "messages-unavailable" if getattr(error, "sqlite_errorcode", None) in (3, 14, 23) or "unable to open" in str(error) else "failed"
-            except Exception:
-                result = "failed"
+            except Exception as error:
+                # Record error categories and source lines only, never message or trade data.
+                frame = traceback.extract_tb(error.__traceback__)[-1]
+                sqlite_notice = str(error) if isinstance(error, sqlite3.DatabaseError) and str(error) in (
+                    "authorization denied", "unable to open database file", "disk I/O error", "operation not permitted") else ""
+                (ROOT / "last-error").write_text(f"{type(error).__name__} {frame.name}:{frame.lineno} "
+                                                f"errno={getattr(error, 'errno', None)} "
+                                                f"sqlite={getattr(error, 'sqlite_errorcode', None)} {sqlite_notice}")
+                result = "messages-unavailable" if isinstance(error, (PermissionError, sqlite3.DatabaseError)) else "failed"
             redis(config, "SET", "pnl:job:" + request_id, result, "EX", 180)
 
 
