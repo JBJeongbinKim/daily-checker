@@ -7,10 +7,10 @@ import styles from "./pnl.module.css";
 
 type Report = {
   start: string; end: string; earliest: string; asOf: string; total: number; invested: number; recovered: number; roi: number | null; pending: boolean;
-  days: { date: string; points: number }[]; failure?: string;
+  job: string; days: { date: string; points: number }[]; failure?: string;
 };
-const signed = (v: number) => (v > 0 ? "+" : "") + v.toFixed(2);
-const storageKey = "pnl-connection-v1";
+const signed = (v: number) => (v > 0 ? "+" : "") + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const storageKey = "pnl-redis-connection-v1";
 
 export default function PnlPage() {
   const [connection, setConnection] = useState("");
@@ -21,19 +21,27 @@ export default function PnlPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const serial = useRef(0);
-  const viewId = useRef("");
+  const deadline = useRef(0);
 
-  const load = useCallback(async (pair: string, action: string, start?: string, end?: string) => {
+  const load = useCallback(async (pair: string, action: string, start?: string, end?: string, job?: string) => {
     const sequence = ++serial.current;
     setBusy(true); setError("");
     try {
-      const [deployment, key] = pair.split(".");
+      if (action === "refresh") deadline.current = Date.now() + 25000;
       const res = await fetch("/api/pnl", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deployment, key, action, start, end, id: action === "view" ? viewId.current : crypto.randomUUID() }) });
+        body: JSON.stringify({ key: pair, action, start, end, job }) });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "조회에 실패했어요.");
       if (sequence !== serial.current) return;
+      if (action === "status" && data.pending && Date.now() >= deadline.current) {
+        data.pending = false;
+        data.failure = "맥에서 응답이 없어 마지막 저장값을 표시합니다.";
+      }
       setReport(data);
+      if (action === "start") {
+        localStorage.setItem("pnl-start", data.start);
+        localStorage.setItem("pnl-end", data.end);
+      }
       if (action !== "status") { setDate(data.start); setEndDate(data.end); }
       localStorage.setItem(storageKey, pair);
     } catch (e) {
@@ -42,23 +50,22 @@ export default function PnlPage() {
   }, []);
 
   useEffect(() => {
-    if (!viewId.current) viewId.current = crypto.randomUUID();
     const fragment = window.location.hash.slice(1);
     if (fragment) history.replaceState(null, "", window.location.pathname);
     const pair = fragment || localStorage.getItem(storageKey) || "";
     setConnection(pair);
-    if (pair) void load(pair, "view");
+    if (pair) void load(pair, "view", localStorage.getItem("pnl-start") || undefined, localStorage.getItem("pnl-end") || "");
   }, [load]);
   useEffect(() => {
     if (!report?.pending || busy || error) return;
-    const timer = setTimeout(() => void load(connection, "status"), 5000);
+    const timer = setTimeout(() => void load(connection, "status", report.start, report.end, report.job), 2000);
     return () => clearTimeout(timer);
   }, [report, busy, connection, error, load]);
 
   return <><main className={styles.page} lang="ko">
     <h1>옵션 P&amp;L</h1>
     {!report && <form className={styles.controls} onSubmit={e => { e.preventDefault(); setConnection(input.trim()); void load(input.trim(), "view"); }}>
-      <label>Google Sheets 연결 코드<input type="password" value={input} onChange={e => setInput(e.target.value)} required autoComplete="off" /></label>
+      <label>P&L 연결 키<input type="password" value={input} onChange={e => setInput(e.target.value)} required autoComplete="off" /></label>
       <button disabled={busy}>장부 열기</button>
     </form>}
     {error && <p role="alert">{error}</p>}
@@ -67,17 +74,17 @@ export default function PnlPage() {
       <h2>기간 실현손익</h2>
       <strong className={styles.total} style={{color:report.total < 0 ? "#a7242a" : report.total > 0 ? "#146943" : undefined}}>{signed(report.total)} P</strong>
       <dl className={styles.metrics}>
-        <div><dt>총 투자</dt><dd>{report.invested.toFixed(2)} P</dd></div>
-        <div><dt>총 회수</dt><dd>{report.recovered.toFixed(2)} P</dd></div>
+        <div><dt>총 투자</dt><dd>{report.invested.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})} P</dd></div>
+        <div><dt>총 회수</dt><dd>{report.recovered.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})} P</dd></div>
         <div><dt>수익률</dt><dd style={{color:report.roi === null || report.roi === 0 ? undefined : report.roi < 0 ? "#a7242a" : "#146943"}}>{report.roi === null ? "계산 전" : new Intl.NumberFormat("en-US",{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:"exceptZero"}).format(report.roi)}</dd></div>
       </dl>
       <p>마지막 맥 확인 <time>{report.asOf || "기록 없음"}</time></p>
-      <button disabled={busy || report.pending} onClick={() => void load(connection,"refresh")}>다시 계산</button>
+      <button disabled={busy || report.pending} onClick={() => void load(connection,"refresh",report.start,report.end)}>다시 계산</button>
       <p aria-live="polite">{report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || ""}</p>
       <form className={styles.controls} onSubmit={e => { e.preventDefault(); void load(connection,"start",date,endDate); }}>
         <label>기본 시작일<input type="date" min={report.earliest} value={date} required onChange={e => setDate(e.target.value)} /></label>
         <label>종료일<input type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>
-        <button disabled={busy || (date === report.start && endDate === report.end)}>기간 저장</button>
+        <button disabled={busy || report.pending || (date === report.start && endDate === report.end)}>기간 저장</button>
       </form>
       <h2>일별 실현손익 <small>(P)</small></h2>
       {report.days.length ? <div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={report.days} margin={{left:0,right:10,top:12,bottom:6}}>
