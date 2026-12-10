@@ -12,6 +12,19 @@ type Report = {
 const signed = (v: number) => (v > 0 ? "+" : "") + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const storageKey = "pnl-redis-connection-v1";
 
+type DateFieldProps = {
+  label: string; value: string; min: string; required?: boolean; onChange: (date: string) => void;
+};
+
+function DateField({ label, value, min, required, onChange }: DateFieldProps) {
+  return <label>{label}
+    <span className={styles.dateField}>
+      <span className={styles.dateValue} aria-hidden="true">{value || "제한 없음"}</span>
+      <input aria-label={label} type="date" value={value} min={min} required={required} onChange={e => onChange(e.target.value)} />
+    </span>
+  </label>;
+}
+
 export default function PnlPage() {
   const [needsKey, setNeedsKey] = useState(false);
   const initialKey = useRef<string | null>(null);
@@ -94,14 +107,14 @@ export default function PnlPage() {
       </dl>
       <h2>일별 실현손익 <small>(P)</small></h2>
       {report.days.length ? <div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={report.days} margin={{left:0,right:8,top:8,bottom:0}}>
-        <CartesianGrid vertical={false} stroke="#e8e8e8"/><XAxis tick={{fontSize: 11}} dataKey="date" tickFormatter={v=>String(v).slice(5)} minTickGap={20}/>
-        <YAxis width={38} tick={{fontSize: 11}}/><Tooltip formatter={v => signed(Number(v)) + " P"}/><ReferenceLine y={0} stroke="#555"/>
-        <Bar dataKey="points" name="실현손익">{report.days.map(d => <Cell key={d.date} fill={d.points < 0 ? "#b44539" : "#13766a"}/>)}</Bar>
+        <CartesianGrid vertical={false} stroke="#e8e8e8"/><XAxis tick={{fontSize: 11}} dataKey="date" tickFormatter={v=>String(v).slice(5).replace("-", "/")} interval="preserveStartEnd" minTickGap={16} tickLine={false}/>
+        <YAxis width="auto" tick={{fontSize: 11}} tickMargin={4} tickLine={false} axisLine={false}/><Tooltip formatter={v => signed(Number(v)) + " P"}/><ReferenceLine y={0} stroke="#555"/>
+        <Bar dataKey="points" name="실현손익" maxBarSize={36}>{report.days.map(d => <Cell key={d.date} fill={d.points < 0 ? "#b44539" : "#13766a"}/>)}</Bar>
       </BarChart></ResponsiveContainer></div> : <p>이 기간에 저장된 일별 손익이 없어요.</p>}
       <p className={styles.status} aria-live="polite">{report.running && report.pending ? "맥에서 Codex가 체결 메시지를 확인하고 있어요." : report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || (report.job ? "P&L 갱신을 완료했어요." : "")}</p>
       <form className={styles.dates} onSubmit={e => { e.preventDefault(); void load("","start",date,endDate); }}>
-        <label>기본 시작일<input type="date" min={report.earliest} value={date} required onChange={e => setDate(e.target.value)} /></label>
-        <label>종료일<input type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>
+        <DateField label="기본 시작일" min={report.earliest} value={date} required onChange={setDate} />
+        <DateField label="종료일" min={date || report.earliest} value={endDate} onChange={setEndDate} />
         <button disabled={busy || report.pending || (date === report.start && endDate === report.end)} aria-label="기간 저장">저장</button>
       </form>
       <button className={styles.refresh} disabled={busy || report.pending} onClick={() => void load("","refresh",report.start,report.end)}>다시 계산</button>

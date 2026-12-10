@@ -35,8 +35,55 @@
 }
 .dates label { color: #535c65; }
 .dates input, .dates button { min-height: 32px; padding: 3px 6px; }
+.dateField { display: block; position: relative; min-width: 0; }
+.dateValue { display: none; }
 .dates input { width: 100%; min-width: 0; background: white; color: var(--text); }
 .dates button { padding-inline: 10px; background: white; color: var(--text); }
 .page .refresh { width: min(100%, 380px); min-height: 42px; font-size: .86rem; }
 .status { color: #535c65; font-size: .8rem; margin: 6px 0; }
 .status:empty { margin: 0; }
+
+@media (max-width: 600px) {
+  .chart { height: clamp(180px, calc(100svh - 346px - env(safe-area-inset-bottom, 0px)), 520px); }
+  .dates { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(44px, max-content); gap: 8px; }
+  .dates label { grid-template-columns: minmax(0, 1fr); }
+  .dateField {
+    overflow: hidden;
+    border: 1px solid #a8adb3;
+    border-radius: 4px;
+    background: white;
+  }
+  .dateField:focus-within { outline: 2px solid #175c91; outline-offset: 1px; }
+  .dateValue {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 8px;
+    color: var(--text);
+    font-size: .85rem;
+    white-space: nowrap;
+  }
+  /* Keep Safari's native date picker inside the visible touch target. */
+  .dates input[type="date"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .dates input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .dates button, .page .refresh { min-height: 44px; }
+  .page .refresh { width: 100%; }
+}
