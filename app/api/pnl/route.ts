@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 const endpoint = "https://honest-midge-252181.upstash.io";
 const viewerDigest = "e8dc34b7d5ea4463ca4a1bdf259780ddbf1bb1b6b378ec6bc2dfa639875ea549";
+const sessionCookie = "__Host-pnl-session";
 const earliest = "2026-11-23";
 type Fill = [string, number, string, string, string, number, string, number, number];
 type Snapshot = { fills: Fill[]; allocations: [string, string, number][]; asOf: string };
@@ -38,12 +39,15 @@ function report(snapshot: Snapshot, start: string, end: string) {
     days: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, points: value / 100 })) };
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const reply = (data: unknown, status = 200) => NextResponse.json(data, {
     status, headers: { "Cache-Control": "private, no-store" }
   });
   try {
-    const { key, action, start = earliest, end = "", job = "" } = await request.json();
+    if (request.headers.get("origin") && request.headers.get("origin") !== request.nextUrl.origin)
+      return reply({ error: "이 앱에서 다시 연결해 주세요." }, 403);
+    const { key: suppliedKey, action, start = earliest, end = "", job = "" } = await request.json();
+    const key = suppliedKey || request.cookies.get(sessionCookie)?.value;
     if (typeof key !== "string" || key.length > 512 || createHash("sha256").update(key).digest("hex") !== viewerDigest)
       return reply({ error: "P&L 연결 키를 확인해 주세요." }, 401);
     if (!["view", "refresh", "status", "start"].includes(action) || !validDate(start) ||
@@ -65,12 +69,16 @@ export async function POST(request: Request) {
     if (action === "status") status = await read("pnl:job:" + id);
     const snapshot = await read("pnl:ledger");
     if (!snapshot) return reply({ error: "저장된 체결 기록이 없어요." }, 503);
-    return reply({ ...report(JSON.parse(snapshot), start, end), job: id,
+    const response = reply({ ...report(JSON.parse(snapshot), start, end), job: id,
       running: status === "running",
       pending: action === "refresh" || (action === "status" && (!status || status === "running")),
       failure: status === "messages-unavailable" ? "맥 동기화 작업의 메시지 읽기 권한을 확인해 주세요. 마지막 저장값을 표시합니다." :
         status === "expired" ? "맥이 잠들었거나 요청 시간이 지났어요. 다시 계산을 눌러 주세요." :
         status === "failed" ? "맥이 체결 기록을 갱신하지 못했어요. 마지막 저장값을 표시합니다." : "" });
+    if (suppliedKey) response.cookies.set(sessionCookie, key, {
+      httpOnly: true, secure: true, sameSite: "strict", path: "/", maxAge: 60 * 60 * 24 * 365
+    });
+    return response;
   } catch {
     return reply({ error: "저장된 장부에 연결하지 못했어요." }, 502);
   }

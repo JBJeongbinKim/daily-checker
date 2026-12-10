@@ -13,7 +13,8 @@ const signed = (v: number) => (v > 0 ? "+" : "") + v.toLocaleString("en-US", { m
 const storageKey = "pnl-redis-connection-v1";
 
 export default function PnlPage() {
-  const [connection, setConnection] = useState("");
+  const [needsKey, setNeedsKey] = useState(false);
+  const initialKey = useRef<string | null>(null);
   const [input, setInput] = useState("");
   const [report, setReport] = useState<Report>();
   const [date, setDate] = useState("");
@@ -29,10 +30,16 @@ export default function PnlPage() {
     try {
       if (action === "refresh") deadline.current = Date.now();
       const res = await fetch("/api/pnl", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: pair, action, start, end, job }) });
+        credentials: "same-origin", body: JSON.stringify({ key: pair || undefined, action, start, end, job }) });
       const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || "조회에 실패했어요.");
       if (sequence !== serial.current) return;
+      if (res.status === 401) {
+        setNeedsKey(true);
+        setReport(undefined);
+        if (!pair) return;
+      }
+      if (!res.ok || data.error) throw new Error(data.error || "조회에 실패했어요.");
+      setNeedsKey(false);
       if (action === "status" && data.pending && Date.now() - deadline.current >= (data.running ? 150000 : 15000)) {
         data.pending = false;
         data.failure = data.running ? "갱신 완료를 확인하지 못했어요. 마지막 저장값을 표시합니다." : "맥에서 응답이 없어 마지막 저장값을 표시합니다.";
@@ -43,7 +50,7 @@ export default function PnlPage() {
         localStorage.setItem("pnl-end", data.end);
       }
       if (action !== "status") { setDate(data.start); setEndDate(data.end); }
-      localStorage.setItem(storageKey, pair);
+      localStorage.removeItem(storageKey);
     } catch (e) {
       if (sequence === serial.current) setError(e instanceof Error ? e.message : "조회에 실패했어요.");
     } finally { if (sequence === serial.current) setBusy(false); }
@@ -52,19 +59,19 @@ export default function PnlPage() {
   useEffect(() => {
     const fragment = window.location.hash.slice(1);
     if (fragment) history.replaceState(null, "", window.location.pathname);
-    const pair = fragment || localStorage.getItem(storageKey) || "";
-    setConnection(pair);
-    if (pair) void load(pair, "view", localStorage.getItem("pnl-start") || undefined, localStorage.getItem("pnl-end") || "");
+    initialKey.current ??= fragment || localStorage.getItem(storageKey) || "";
+    void load(initialKey.current, "view", localStorage.getItem("pnl-start") || undefined, localStorage.getItem("pnl-end") || "");
   }, [load]);
   useEffect(() => {
     if (!report?.pending || busy || error) return;
-    const timer = setTimeout(() => void load(connection, "status", report.start, report.end, report.job), 2000);
+    const timer = setTimeout(() => void load("", "status", report.start, report.end, report.job), 2000);
     return () => clearTimeout(timer);
-  }, [report, busy, connection, error, load]);
+  }, [report, busy, error, load]);
 
   return <><main className={styles.page} lang="ko">
     <h1>옵션 P&amp;L</h1>
-    {!report && <form className={styles.controls} onSubmit={e => { e.preventDefault(); setConnection(input.trim()); void load(input.trim(), "view"); }}>
+    {!report && !needsKey && !error && <p aria-live="polite">장부를 여는 중이에요.</p>}
+    {needsKey && <form className={styles.controls} onSubmit={e => { e.preventDefault(); void load(input.trim(), "view"); }}>
       <label>P&L 연결 키<input type="password" value={input} onChange={e => setInput(e.target.value)} required autoComplete="off" /></label>
       <button disabled={busy}>장부 열기</button>
     </form>}
@@ -79,9 +86,9 @@ export default function PnlPage() {
         <div><dt>수익률</dt><dd style={{color:report.roi === null || report.roi === 0 ? undefined : report.roi < 0 ? "#a7242a" : "#146943"}}>{report.roi === null ? "계산 전" : new Intl.NumberFormat("en-US",{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:"exceptZero"}).format(report.roi)}</dd></div>
       </dl>
       <p>마지막 맥 확인 <time>{report.asOf || "기록 없음"}</time></p>
-      <button disabled={busy || report.pending} onClick={() => void load(connection,"refresh",report.start,report.end)}>다시 계산</button>
+      <button disabled={busy || report.pending} onClick={() => void load("","refresh",report.start,report.end)}>다시 계산</button>
       <p aria-live="polite">{report.running && report.pending ? "맥에서 Codex가 체결 메시지를 확인하고 있어요." : report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || (report.job ? "P&L 갱신을 완료했어요." : "")}</p>
-      <form className={styles.controls} onSubmit={e => { e.preventDefault(); void load(connection,"start",date,endDate); }}>
+      <form className={styles.controls} onSubmit={e => { e.preventDefault(); void load("","start",date,endDate); }}>
         <label>기본 시작일<input type="date" min={report.earliest} value={date} required onChange={e => setDate(e.target.value)} /></label>
         <label>종료일<input type="date" min={date} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>
         <button disabled={busy || report.pending || (date === report.start && endDate === report.end)}>기간 저장</button>
