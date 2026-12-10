@@ -5,10 +5,8 @@ import { usePathname } from "next/navigation";
 import styles from "./bottom-nav.module.css";
 
 const items = [
-  { href: "/workout", label: "Workout" },
-  { href: "/mercor", label: "Mercor" },
   { href: "/jackpot", label: "Jackpot" },
-  { href: "/rent", label: "Rent" }
+  { href: "/pnl", label: "PNL" }
 ] as const;
 
 export function BottomNav() {
