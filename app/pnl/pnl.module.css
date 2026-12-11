@@ -44,8 +44,10 @@
 .status:empty { margin: 0; }
 
 .positions { margin-bottom: 12px; }
-.positions h2 { margin-top: 10px; }
-.positions h2 small { margin-left: 4px; font-weight: 400; }
+.positionsHeader { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0 4px; }
+.positionsHeader h2 { margin: 0; }
+.positionsHeader span { color: #535c65; font-size: .8rem; }
+.positionsHeader strong { color: var(--text); white-space: nowrap; }
 .positions table { width: 100%; border-collapse: collapse; font-size: .82rem; }
 .positions th, .positions td { padding: 5px 0 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
 .positions th:first-child { padding-left: 0; text-align: left; white-space: normal; }

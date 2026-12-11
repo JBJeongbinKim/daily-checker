@@ -15,10 +15,16 @@ function validDate(value: unknown): value is string {
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
 }
 
+const seriesNames: Record<string, string> = {
+  "코스피위클리M": "Weekly M",
+  "코스피위클리": "Weekly T",
+  "코스피200": "Monthly"
+};
+
 function report(snapshot: Snapshot, start: string, end: string) {
   const fills = new Map(snapshot.fills.map(fill => [fill[0], fill]));
   const daily = new Map<string, number>();
-  const openByContract = new Map<string, { quantity: number; costCents: number }>();
+  const openByContract = new Map<string, { label: string; quantity: number; costCents: number }>();
   let cost = 0;
   let proceeds = 0;
   for (const [open, close, qty] of snapshot.allocations) {
@@ -26,7 +32,10 @@ function report(snapshot: Snapshot, start: string, end: string) {
     if (!entry || entry[6] !== "매수") throw Error("invalid entry");
     if (!close) {
       const contract = [entry[2], entry[3], entry[4], entry[5]].join(" ");
-      const position = openByContract.get(contract) ?? { quantity: 0, costCents: 0 };
+      const position = openByContract.get(contract) ?? {
+        label: [seriesNames[entry[2]] ?? entry[2], entry[4] === "콜" ? "Call" : "Put", entry[5]].join(" "),
+        quantity: 0, costCents: 0
+      };
       position.quantity += qty;
       position.costCents += Math.round(entry[8] * 100) * qty;
       openByContract.set(contract, position);
@@ -45,8 +54,9 @@ function report(snapshot: Snapshot, start: string, end: string) {
   }
   return { start, end, earliest, asOf: snapshot.asOf, invested: cost / 100, recovered: proceeds / 100,
     total: (proceeds - cost) / 100, roi: cost ? (proceeds - cost) / cost : null,
-    positions: Array.from(openByContract, ([contract, { quantity, costCents }]) => ({
-      contract, quantity, averageEntry: costCents / (100 * quantity)
+    openCost: [...openByContract.values()].reduce((sum, position) => sum + position.costCents, 0) / 100,
+    positions: Array.from(openByContract, ([contract, { label, quantity, costCents }]) => ({
+      contract, label, quantity, averageEntry: costCents / (100 * quantity)
     })),
     days: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, points: value / 100 })) };
 }

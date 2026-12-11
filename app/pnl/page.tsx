@@ -7,7 +7,8 @@ import styles from "./pnl.module.css";
 
 type Report = {
   start: string; end: string; earliest: string; asOf: string; total: number; invested: number; recovered: number; roi: number | null; pending: boolean; running: boolean;
-  positions: { contract: string; quantity: number; averageEntry: number }[];
+  openCost: number;
+  positions: { contract: string; label: string; quantity: number; averageEntry: number }[];
   job: string; days: { date: string; points: number }[]; failure?: string;
 };
 const signed = (v: number) => (v > 0 ? "+" : "") + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -113,11 +114,14 @@ export default function PnlPage() {
         <Bar dataKey="points" name="실현손익" maxBarSize={36}>{report.days.map(d => <Cell key={d.date} fill={d.points < 0 ? "#b44539" : "#13766a"}/>)}</Bar>
       </BarChart></ResponsiveContainer></div> : <p>이 기간에 저장된 일별 손익이 없어요.</p>}
       <section className={styles.positions} aria-labelledby="positions-title">
-        <h2 id="positions-title">보유 포지션 <small>최근 체결 기록 기준</small></h2>
+        <div className={styles.positionsHeader}>
+          <h2 id="positions-title">보유 포지션</h2>
+          <span>매입 합계 <strong>{report.openCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</strong></span>
+        </div>
         {report.positions.length ? <table aria-labelledby="positions-title">
           <thead><tr><th scope="col">옵션</th><th scope="col">잔여 계약</th><th scope="col">평균 진입가</th></tr></thead>
           <tbody>{report.positions.map(position => <tr key={position.contract}>
-            <th scope="row">{position.contract}</th>
+            <th scope="row" title={position.contract}>{position.label}</th>
             <td>{position.quantity.toLocaleString("en-US")}</td>
             <td>{position.averageEntry.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</td>
           </tr>)}</tbody>
