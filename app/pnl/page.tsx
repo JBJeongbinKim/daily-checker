@@ -1,18 +1,63 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from "recharts";
+import { Bar, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BottomNav } from "@/components/bottom-nav";
 import styles from "./pnl.module.css";
 
+type ChartDay = { date: string; points: number; gain: number; loss: number; cumulative: number };
 type Report = {
   start: string; end: string; earliest: string; asOf: string; total: number; invested: number; recovered: number; roi: number | null; pending: boolean; running: boolean;
   openCost: number;
   positions: { contract: string; label: string; quantity: number; averageEntry: number }[];
-  job: string; days: { date: string; points: number }[]; failure?: string;
+  job: string; days: ChartDay[]; failure?: string;
 };
 const signed = (v: number) => (v > 0 ? "+" : "") + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const storageKey = "pnl-redis-connection-v1";
+const shortDate = (date: string) => date.slice(5).replace("-", "/");
+const chartColors = { gain: "#13766a", loss: "#b44539", cumulative: "#3465ad" };
+const axisTick = { fontSize: 11, fill: "#64717b" };
+
+function DailyChart({ days }: { days: ChartDay[] }) {
+  const [date, setDate] = useState("");
+  const selected = days.find(day => day.date === date);
+  const last = days[days.length - 1];
+  const endLabel = signed(last.cumulative);
+  return <>
+    <div className={styles.legend}>
+      <span><i style={{background:chartColors.gain}}/>이익</span>
+      <span><i style={{background:chartColors.loss}}/>손실</span>
+      <span><i className={styles.lineSwatch} style={{background:chartColors.cumulative}}/>누적 순손익</span>
+    </div>
+    <div className={styles.chart}><ResponsiveContainer width="100%" height="100%">
+      <ComposedChart data={days} stackOffset="sign" margin={{left:0,right:12 + endLabel.length * 7,top:12,bottom:0}}
+        title="일별 이익과 손실 및 조회 기간 누적 순손익 (P)"
+        onClick={({activeLabel}) => { if (typeof activeLabel === "string") setDate(activeLabel); }}>
+        <CartesianGrid vertical={false} stroke="#e8ebed"/>
+        <XAxis dataKey="date" tickFormatter={shortDate} tick={axisTick} interval="preserveStartEnd" minTickGap={24} tickLine={false} axisLine={false}/>
+        <YAxis width="auto" tickCount={5} tick={axisTick} tickMargin={5} tickLine={false} axisLine={false}/>
+        <Tooltip trigger="click" cursor={false} content={() => null}/>
+        <ReferenceLine y={0} stroke="#9da7ae"/>
+        {selected && <ReferenceLine x={selected.date} stroke="#adb4bc" strokeDasharray="2 4"/>}
+        <Bar dataKey="gain" stackId="daily" fill={chartColors.gain} maxBarSize={24} isAnimationActive={false}/>
+        <Bar dataKey="loss" stackId="daily" fill={chartColors.loss} maxBarSize={24} isAnimationActive={false}/>
+        <Line dataKey="cumulative" stroke={chartColors.cumulative} strokeWidth={2} dot={false} isAnimationActive={false}/>
+        <ReferenceDot x={last.date} y={last.cumulative} r={2.5} fill={chartColors.cumulative} stroke="none"
+          label={{position:"right", value:endLabel, fill:"#586e87", fontSize:11, offset:5}}/>
+      </ComposedChart>
+    </ResponsiveContainer></div>
+    <div className={styles.dayDetail}>
+      <select aria-label="손익 상세 날짜" value={selected?.date ?? ""} onChange={event => setDate(event.target.value)}>
+        <option value="">날짜별 상세</option>
+        {days.map(day => <option key={day.date} value={day.date}>{day.date}</option>)}
+      </select>
+      <span aria-live="polite">{selected && <>
+        <span>이익 {signed(selected.gain)}</span><span>손실 {signed(selected.loss)}</span>
+        <span>순손익 {signed(selected.points)}</span><span>누적 {signed(selected.cumulative)} P</span>
+      </>}</span>
+    </div>
+  </>;
+}
 
 type DateFieldProps = {
   label: string; value: string; min: string; required?: boolean; onChange: (date: string) => void;
@@ -108,11 +153,7 @@ export default function PnlPage() {
         <div><dt>수익률</dt><dd style={{color:report.roi === null || report.roi === 0 ? undefined : report.roi < 0 ? "#a7242a" : "#146943"}}>{report.roi === null ? "계산 전" : new Intl.NumberFormat("en-US",{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2,signDisplay:"exceptZero"}).format(report.roi)}</dd></div>
       </dl>
       <h2>일별 실현손익 <small>(P)</small></h2>
-      {report.days.length ? <div className={styles.chart}><ResponsiveContainer width="100%" height="100%"><BarChart data={report.days} margin={{left:0,right:8,top:8,bottom:0}}>
-        <CartesianGrid vertical={false} stroke="#e8e8e8"/><XAxis tick={{fontSize: 11}} dataKey="date" tickFormatter={v=>String(v).slice(5).replace("-", "/")} interval="preserveStartEnd" minTickGap={16} tickLine={false}/>
-        <YAxis width="auto" tick={{fontSize: 11}} tickMargin={4} tickLine={false} axisLine={false}/><Tooltip formatter={v => signed(Number(v)) + " P"}/><ReferenceLine y={0} stroke="#555"/>
-        <Bar dataKey="points" name="실현손익" maxBarSize={36}>{report.days.map(d => <Cell key={d.date} fill={d.points < 0 ? "#b44539" : "#13766a"}/>)}</Bar>
-      </BarChart></ResponsiveContainer></div> : <p>이 기간에 저장된 일별 손익이 없어요.</p>}
+      {report.days.length ? <DailyChart key={report.start + "/" + report.end} days={report.days}/> : <p>이 기간에 저장된 일별 손익이 없어요.</p>}
       <section className={styles.positions} aria-labelledby="positions-title">
         <div className={styles.positionsHeader}>
           <h2 id="positions-title">보유 포지션</h2>

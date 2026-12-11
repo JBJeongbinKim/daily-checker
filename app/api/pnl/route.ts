@@ -23,7 +23,7 @@ const seriesNames: Record<string, string> = {
 
 function report(snapshot: Snapshot, start: string, end: string) {
   const fills = new Map(snapshot.fills.map(fill => [fill[0], fill]));
-  const daily = new Map<string, number>();
+  const daily = new Map<string, { gain: number; loss: number }>();
   const openByContract = new Map<string, { label: string; quantity: number; costCents: number }>();
   let cost = 0;
   let proceeds = 0;
@@ -50,7 +50,25 @@ function report(snapshot: Snapshot, start: string, end: string) {
     const recovered = Math.round(exit[8] * 100) * qty;
     cost += invested;
     proceeds += recovered;
-    daily.set(day, (daily.get(day) ?? 0) + recovered - invested);
+    const net = recovered - invested;
+    const subtotal = daily.get(day) ?? { gain: 0, loss: 0 };
+    subtotal.gain += Math.max(0, net);
+    subtotal.loss += Math.min(0, net);
+    daily.set(day, subtotal);
+  }
+  const days = [];
+  let cumulative = 0;
+  if (daily.size) {
+    const asOfDate = snapshot.asOf.slice(0, 10);
+    const lastDay = end && end < asOfDate ? end : asOfDate;
+    const lastTime = Date.parse(lastDay + "T00:00:00Z");
+    for (let time = Date.parse(start + "T00:00:00Z"); time <= lastTime; time += 86400000) {
+      const date = new Date(time).toISOString().slice(0, 10);
+      const { gain, loss } = daily.get(date) ?? { gain: 0, loss: 0 };
+      const net = gain + loss;
+      cumulative += net;
+      days.push({ date, gain: gain / 100, loss: loss / 100, points: net / 100, cumulative: cumulative / 100 });
+    }
   }
   return { start, end, earliest, asOf: snapshot.asOf, invested: cost / 100, recovered: proceeds / 100,
     total: (proceeds - cost) / 100, roi: cost ? (proceeds - cost) / cost : null,
@@ -58,7 +76,7 @@ function report(snapshot: Snapshot, start: string, end: string) {
     positions: Array.from(openByContract, ([contract, { label, quantity, costCents }]) => ({
       contract, label, quantity, averageEntry: costCents / (100 * quantity)
     })),
-    days: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, points: value / 100 })) };
+    days };
 }
 
 export async function POST(request: NextRequest) {
