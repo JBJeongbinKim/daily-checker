@@ -18,7 +18,7 @@
 .metrics dd { margin: 0; font-weight: 600; font-size: .82rem; }
 .page h2 { margin: 18px 0 3px; font-size: .95rem; }
 .page small { font-size: .76rem; color: #535c65; }
-.chart { width: 100%; height: clamp(200px, calc(100svh - 330px), 540px); }
+.chart { width: 100%; height: clamp(160px, 42svh, 350px); }
 .controls { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 .controls label, .dates label { display: grid; gap: 4px; min-width: 0; }
 .page input, .page button { font: inherit; border: 1px solid #a8adb3; border-radius: 4px; padding: 8px; }
@@ -43,8 +43,18 @@
 .status { color: #535c65; font-size: .8rem; margin: 6px 0; }
 .status:empty { margin: 0; }
 
+.positions { margin-bottom: 12px; }
+.positions h2 { margin-top: 10px; }
+.positions h2 small { margin-left: 4px; font-weight: 400; }
+.positions table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.positions th, .positions td { padding: 5px 0 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.positions th:first-child { padding-left: 0; text-align: left; white-space: normal; }
+.positions thead th { color: #535c65; font-size: .74rem; font-weight: 400; }
+.positions tbody th { font-weight: 500; }
+.positions p { margin: 6px 0; color: #535c65; font-size: .82rem; }
+
 @media (max-width: 600px) {
-  .chart { height: clamp(180px, calc(100svh - 346px - env(safe-area-inset-bottom, 0px)), 520px); }
+  .chart { height: clamp(150px, calc(100svh - 430px - env(safe-area-inset-bottom, 0px)), 300px); }
   .dates { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(44px, max-content); gap: 8px; }
   .dates label { grid-template-columns: minmax(0, 1fr); }
   .dateField {

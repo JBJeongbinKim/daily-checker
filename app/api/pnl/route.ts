@@ -18,13 +18,22 @@ function validDate(value: unknown): value is string {
 function report(snapshot: Snapshot, start: string, end: string) {
   const fills = new Map(snapshot.fills.map(fill => [fill[0], fill]));
   const daily = new Map<string, number>();
+  const openByContract = new Map<string, { quantity: number; costCents: number }>();
   let cost = 0;
   let proceeds = 0;
   for (const [open, close, qty] of snapshot.allocations) {
-    if (!close) continue;
     const entry = fills.get(open);
+    if (!entry || entry[6] !== "매수") throw Error("invalid entry");
+    if (!close) {
+      const contract = [entry[2], entry[3], entry[4], entry[5]].join(" ");
+      const position = openByContract.get(contract) ?? { quantity: 0, costCents: 0 };
+      position.quantity += qty;
+      position.costCents += Math.round(entry[8] * 100) * qty;
+      openByContract.set(contract, position);
+      continue;
+    }
     const exit = fills.get(close);
-    if (!entry || !exit || entry[6] !== "매수" || exit[6] !== "매도") throw Error("invalid fills");
+    if (!exit || exit[6] !== "매도") throw Error("invalid fills");
     // The ledger serial is a New York wall-clock timestamp, as in the original workbook.
     const day = new Date(Math.round((exit[1] - 25569) * 86400000)).toISOString().slice(0, 10);
     if (day < start || (end && day > end)) continue;
@@ -36,6 +45,9 @@ function report(snapshot: Snapshot, start: string, end: string) {
   }
   return { start, end, earliest, asOf: snapshot.asOf, invested: cost / 100, recovered: proceeds / 100,
     total: (proceeds - cost) / 100, roi: cost ? (proceeds - cost) / cost : null,
+    positions: Array.from(openByContract, ([contract, { quantity, costCents }]) => ({
+      contract, quantity, averageEntry: costCents / (100 * quantity)
+    })),
     days: [...daily].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, points: value / 100 })) };
 }
 
