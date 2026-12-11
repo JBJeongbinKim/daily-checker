@@ -19,14 +19,17 @@
 .page h2 { margin: 18px 0 3px; font-size: .95rem; }
 .page small { font-size: .76rem; color: #535c65; }
 .chart { width: 100%; height: clamp(160px, 42svh, 350px); }
-.legend, .dayDetail { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: .75rem; color: #535c65; }
-.legend { margin: 5px 0 0; }
+.legend, .dayDetail { font-size: .75rem; color: #535c65; }
+.legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 5px 0 0; }
 .legend span { display: inline-flex; align-items: center; gap: 4px; }
 .legend i { width: 8px; height: 8px; border-radius: 2px; }
 .legend .lineSwatch { width: 14px; height: 2px; }
 .dayDetail select { font: inherit; color: inherit; background: white; border: 1px solid var(--border); border-radius: 4px; padding: 5px; }
 .dayDetail > span { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.dayDetail > span:not(:empty) { margin-top: 4px; }
 .dayDetail > span > span { white-space: nowrap; }
+.positive { color: #146943; }
+.negative { color: #a7242a; }
 .controls { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
 .controls label, .dates label { display: grid; gap: 4px; min-width: 0; }
 .page input, .page button { font: inherit; border: 1px solid #a8adb3; border-radius: 4px; padding: 8px; }

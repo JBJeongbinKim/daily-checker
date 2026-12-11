@@ -51,10 +51,13 @@ function DailyChart({ days }: { days: ChartDay[] }) {
         <option value="">날짜별 상세</option>
         {days.map(day => <option key={day.date} value={day.date}>{day.date}</option>)}
       </select>
-      <span aria-live="polite">{selected && <>
-        <span>이익 {signed(selected.gain)}</span><span>손실 {signed(selected.loss)}</span>
-        <span>순손익 {signed(selected.points)}</span><span>누적 {signed(selected.cumulative)} P</span>
-      </>}</span>
+      <span aria-live="polite">{selected && ([
+        ["이익", "gain"], ["손실", "loss"], ["순손익", "points"], ["누적", "cumulative"]
+      ] as const).map(([label, key]) => {
+        const value = selected[key];
+        const color = value > 0 ? styles.positive : value < 0 ? styles.negative : undefined;
+        return <span key={key}>{label} <span className={color}>{signed(value)}</span>{key === "cumulative" && " P"}</span>;
+      })}</span>
     </div>
   </>;
 }
