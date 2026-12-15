@@ -55,10 +55,11 @@
 .status:empty { margin: 0; }
 
 .positions { margin-bottom: 12px; }
-.page .positions h2 { margin: 10px 0 4px; }
-.positionTotals { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin-top: 6px; }
-.positionTotals span { color: #535c65; font-size: .8rem; white-space: nowrap; }
-.positionTotals strong:not(.positive, .negative) { color: var(--text); }
+.positionsHeader { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 10px 0 4px; }
+.positionsHeader h2 { margin: 0; }
+.positionsHeader span { color: #535c65; font-size: .8rem; white-space: nowrap; }
+.positionsHeader strong:not(.positive, .negative) { color: var(--text); }
+.positionCost { display: block; margin-top: 6px; text-align: right; font-size: .82rem; }
 .positions table { width: 100%; border-collapse: collapse; font-size: .82rem; }
 .positions th, .positions td { padding: 5px 0 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
 .positions th:first-child { padding-left: 0; text-align: left; white-space: normal; }
