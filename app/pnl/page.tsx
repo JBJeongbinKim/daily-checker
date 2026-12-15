@@ -159,15 +159,7 @@ export default function PnlPage() {
       <h2>일별 실현손익 <small>(P)</small></h2>
       {report.days.length ? <DailyChart key={report.start + "/" + report.end} days={report.days}/> : <p>이 기간에 저장된 일별 손익이 없어요.</p>}
       <section className={styles.positions} aria-labelledby="positions-title">
-        <div className={styles.positionsHeader}>
-          <h2 id="positions-title">보유 포지션</h2>
-          <div className={styles.positionTotals}>
-            <span>매입 합계 <strong>{report.openCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</strong></span>
-            <span>매입 차감 후 Realized <strong className={report.realizedAfterOpenCost > 0 ? styles.positive : report.realizedAfterOpenCost < 0 ? styles.negative : undefined}>
-              {signed(report.realizedAfterOpenCost)} P
-            </strong></span>
-          </div>
-        </div>
+        <h2 id="positions-title">보유 포지션</h2>
         {report.positions.length ? <table aria-labelledby="positions-title">
           <thead><tr><th scope="col">옵션</th><th scope="col">잔여 계약</th><th scope="col">평균 진입가</th></tr></thead>
           <tbody>{report.positions.map(position => <tr key={position.contract}>
@@ -176,6 +168,12 @@ export default function PnlPage() {
             <td>{position.averageEntry.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</td>
           </tr>)}</tbody>
         </table> : <p>보유 중인 포지션이 없어요.</p>}
+        <div className={styles.positionTotals}>
+          <span>Total <strong>{report.openCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</strong></span>
+          <span>Net <strong className={report.realizedAfterOpenCost > 0 ? styles.positive : report.realizedAfterOpenCost < 0 ? styles.negative : undefined}>
+            {signed(report.realizedAfterOpenCost)} P
+          </strong></span>
+        </div>
       </section>
       <p className={styles.status} aria-live="polite">{report.running && report.pending ? "맥에서 Codex가 체결 메시지를 확인하고 있어요." : report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || (report.job ? "P&L 갱신을 완료했어요." : "")}</p>
       <form className={styles.dates} onSubmit={e => { e.preventDefault(); void load("","start",date,endDate); }}>
