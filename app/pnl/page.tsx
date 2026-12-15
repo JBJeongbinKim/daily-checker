@@ -173,9 +173,9 @@ export default function PnlPage() {
             <td>{position.averageEntry.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</td>
           </tr>)}</tbody>
         </table> : <p>보유 중인 포지션이 없어요.</p>}
-        <strong className={styles.positionCost} title="매입 합계">
+        <span className={styles.positionCost} title="매입 합계">
           {report.openCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P
-        </strong>
+        </span>
       </section>
       <p className={styles.status} aria-live="polite">{report.running && report.pending ? "맥에서 Codex가 체결 메시지를 확인하고 있어요." : report.pending ? "맥 응답을 기다리고 있어요. 마지막 저장값을 표시합니다." : report.failure || (report.job ? "P&L 갱신을 완료했어요." : "")}</p>
       <form className={styles.dates} onSubmit={e => { e.preventDefault(); void load("","start",date,endDate); }}>
