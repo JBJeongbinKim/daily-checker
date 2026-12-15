@@ -57,8 +57,9 @@
 .positions { margin-bottom: 12px; }
 .positionsHeader { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; margin: 10px 0 4px; }
 .positionsHeader h2 { margin: 0; }
-.positionsHeader span { color: #535c65; font-size: .8rem; }
-.positionsHeader strong { color: var(--text); white-space: nowrap; }
+.positionTotals { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.positionTotals span { color: #535c65; font-size: .8rem; white-space: nowrap; }
+.positionTotals strong:not(.positive, .negative) { color: var(--text); }
 .positions table { width: 100%; border-collapse: collapse; font-size: .82rem; }
 .positions th, .positions td { padding: 5px 0 5px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
 .positions th:first-child { padding-left: 0; text-align: left; white-space: normal; }

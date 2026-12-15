@@ -24,7 +24,7 @@ const seriesNames: Record<string, string> = {
 function report(snapshot: Snapshot, start: string, end: string) {
   const fills = new Map(snapshot.fills.map(fill => [fill[0], fill]));
   const daily = new Map<string, { gain: number; loss: number }>();
-  const openByContract = new Map<string, { label: string; quantity: number; costCents: number }>();
+  const openByContract = new Map<string, { label: string; isCall: boolean; strike: number; quantity: number; costCents: number }>();
   let cost = 0;
   let proceeds = 0;
   for (const [open, close, qty] of snapshot.allocations) {
@@ -34,6 +34,7 @@ function report(snapshot: Snapshot, start: string, end: string) {
       const contract = [entry[2], entry[3], entry[4], entry[5]].join(" ");
       const position = openByContract.get(contract) ?? {
         label: [seriesNames[entry[2]] ?? entry[2], entry[4] === "콜" ? "Call" : "Put", entry[5]].join(" "),
+        isCall: entry[4] === "콜", strike: entry[5],
         quantity: 0, costCents: 0
       };
       position.quantity += qty;
@@ -70,10 +71,15 @@ function report(snapshot: Snapshot, start: string, end: string) {
       days.push({ date, gain: gain / 100, loss: loss / 100, points: net / 100, cumulative: cumulative / 100 });
     }
   }
+  const positions = [...openByContract].sort(([, a], [, b]) =>
+    Number(b.isCall) - Number(a.isCall) || b.strike - a.strike
+  );
+  const openCostCents = positions.reduce((sum, [, position]) => sum + position.costCents, 0);
   return { start, end, earliest, asOf: snapshot.asOf, invested: cost / 100, recovered: proceeds / 100,
     total: (proceeds - cost) / 100, roi: cost ? (proceeds - cost) / cost : null,
-    openCost: [...openByContract.values()].reduce((sum, position) => sum + position.costCents, 0) / 100,
-    positions: Array.from(openByContract, ([contract, { label, quantity, costCents }]) => ({
+    openCost: openCostCents / 100,
+    realizedAfterOpenCost: (proceeds - cost - openCostCents) / 100,
+    positions: positions.map(([contract, { label, quantity, costCents }]) => ({
       contract, label, quantity, averageEntry: costCents / (100 * quantity)
     })),
     days };

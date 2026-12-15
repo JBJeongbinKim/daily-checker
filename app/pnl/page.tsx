@@ -9,6 +9,7 @@ type ChartDay = { date: string; points: number; gain: number; loss: number; cumu
 type Report = {
   start: string; end: string; earliest: string; asOf: string; total: number; invested: number; recovered: number; roi: number | null; pending: boolean; running: boolean;
   openCost: number;
+  realizedAfterOpenCost: number;
   positions: { contract: string; label: string; quantity: number; averageEntry: number }[];
   job: string; days: ChartDay[]; failure?: string;
 };
@@ -160,7 +161,12 @@ export default function PnlPage() {
       <section className={styles.positions} aria-labelledby="positions-title">
         <div className={styles.positionsHeader}>
           <h2 id="positions-title">보유 포지션</h2>
-          <span>매입 합계 <strong>{report.openCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</strong></span>
+          <div className={styles.positionTotals}>
+            <span>매입 합계 <strong>{report.openCost.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} P</strong></span>
+            <span>매입 차감 후 Realized <strong className={report.realizedAfterOpenCost > 0 ? styles.positive : report.realizedAfterOpenCost < 0 ? styles.negative : undefined}>
+              {signed(report.realizedAfterOpenCost)} P
+            </strong></span>
+          </div>
         </div>
         {report.positions.length ? <table aria-labelledby="positions-title">
           <thead><tr><th scope="col">옵션</th><th scope="col">잔여 계약</th><th scope="col">평균 진입가</th></tr></thead>
