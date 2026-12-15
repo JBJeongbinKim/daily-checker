@@ -16,8 +16,8 @@ function validDate(value: unknown): value is string {
 }
 
 const seriesNames: Record<string, string> = {
-  "코스피위클리M": "Weekly M",
-  "코스피위클리": "Weekly T",
+  "코스피위클리M": "Mon",
+  "코스피위클리": "Thu",
   "코스피200": "Monthly"
 };
 
