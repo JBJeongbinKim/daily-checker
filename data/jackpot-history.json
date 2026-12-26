@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T19:12:17.908Z",
+  "updatedAt": "2026-12-26T17:55:20.530Z",
   "entries": [
     {
       "date": "2026-03-06",
@@ -2325,6 +2325,14 @@
       "date": "2026-12-25",
       "megamillions": 90,
       "megamillionsCash": 37.7,
+      "powerball": 113,
+      "powerballCash": 47.5,
+      "source": "official"
+    },
+    {
+      "date": "2026-12-26",
+      "megamillions": 100,
+      "megamillionsCash": 41.7,
       "powerball": 113,
       "powerballCash": 47.5,
       "source": "official"
